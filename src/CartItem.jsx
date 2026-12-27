@@ -1,11 +1,31 @@
-import React from "react";
+import React, { useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import { removeItem, updateQuantity } from "./CartSlice";
+import { addItem, removeItem, updateQuantity } from "./CartSlice";
 import "./CartItem.css";
 
-const CartItem = ({ onContinueShopping }) => {
+const CartItem = ({ onContinueShopping, plantsArray = [] }) => {
     const cart = useSelector((state) => state.cart.items);
     const dispatch = useDispatch();
+    const [selectedName, setSelectedName] = useState("");
+
+    // The same plant can belong to several categories. Offer it only once.
+    const availablePlants = new Map();
+    plantsArray.forEach((category) => {
+        category.plants.forEach((plant) => {
+            availablePlants.set(plant.name, plant);
+        });
+    });
+
+    // Plants already in the cart have their own quantity controls.
+    cart.forEach((item) => availablePlants.delete(item.name));
+
+    const handleAddToCart = () => {
+        const product = availablePlants.get(selectedName);
+        if (product) {
+            dispatch(addItem(product));
+            setSelectedName("");
+        }
+    };
 
     // The product list stores prices as strings such as "$15".
     const calculateTotalCost = (item) => {
@@ -65,6 +85,60 @@ const CartItem = ({ onContinueShopping }) => {
             </h2>
 
             {cart.length === 0 && <p>Your cart is empty.</p>}
+
+            {availablePlants.size > 0 && (
+                <div
+                    style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: "10px",
+                        width: "500px",
+                        maxWidth: "100%",
+                    }}
+                >
+                    <select
+                        aria-label="Choose a plant to add"
+                        value={selectedName}
+                        onChange={(e) => setSelectedName(e.target.value)}
+                        style={{
+                            flex: "1 1 200px",
+                            minWidth: 0,
+                            padding: "10px",
+                            fontSize: "16px",
+                            border: "1px solid #aaa",
+                            borderRadius: "5px",
+                            backgroundColor: "white",
+                            color: "#222",
+                        }}
+                    >
+                        <option value="">Choose a plant</option>
+                        {Array.from(availablePlants.values()).map((plant) => (
+                            <option key={plant.name} value={plant.name}>
+                                {plant.name} ({plant.cost})
+                            </option>
+                        ))}
+                    </select>
+                    <button
+                        type="button"
+                        className="product-button"
+                        disabled={!selectedName}
+                        onClick={handleAddToCart}
+                        style={{
+                            ...actionStyle,
+                            flex: "1 1 110px",
+                            margin: 0,
+                            borderRadius: "5px",
+                            padding: "10px 16px",
+                            fontSize: "16px",
+                            backgroundColor: selectedName ? "#247438" : "#e0e5df",
+                            color: selectedName ? "white" : "#475548",
+                            cursor: selectedName ? "pointer" : "default",
+                        }}
+                    >
+                        Add plant
+                    </button>
+                </div>
+            )}
 
             {cart.map((item) => (
                 <article
