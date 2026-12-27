@@ -20,10 +20,14 @@ function ProductList({ onHomeClick }) {
         setAddedToCart(added);
     }, [cartItems]);
 
-    const totalQuantity = cartItems.reduce(
-        (total, item) => total + item.quantity,
-        0
-    );
+    // The icon counts all units, including multiple plants of the same type.
+    const calculateTotalQuantity = () => {
+        return cartItems
+            ? cartItems.reduce((total, item) => total + item.quantity, 0)
+            : 0;
+    };
+
+    const totalQuantity = calculateTotalQuantity();
 
     const handleAddToCart = (product) => {
         dispatch(addItem(product));
@@ -361,7 +365,10 @@ function ProductList({ onHomeClick }) {
                     ))}
                 </div>
             ) : (
-                <CartItem onContinueShopping={handleContinueShopping} />
+                <CartItem
+                    plantsArray={plantsArray}
+                    onContinueShopping={handleContinueShopping}
+                />
             )}
         </div>
     );
